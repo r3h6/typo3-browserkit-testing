@@ -85,12 +85,37 @@ class BrowserKitAssertionsTest extends WebTestCase
         $client->request('GET', '/page2');
 
         self::assertResponseRedirects();
-        self::assertResponseRedirects(null, 302);
+        self::assertResponseRedirects(null, 303);
         $location = (string)$client->getResponse()->headers->get('Location');
         self::assertStringStartsWith('http://localhost/page2', $location);
         self::assertResponseRedirects($location);
-        self::assertResponseRedirects($location, 302);
-        self::assertResponseRedirects(substr($location, strlen('http://localhost')), 302);
+        self::assertResponseRedirects($location, 303);
+        self::assertResponseRedirects(substr($location, strlen('http://localhost')), 303);
+    }
+
+    #[Test]
+    public function redirectKeepsStatusAndHeadersOfExtbaseResponse(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/Database/webtestcase_redirectwithstatus.csv');
+
+        $client = $this->createClient();
+        $client->followRedirects(false);
+        $client->request('GET', '/page2');
+
+        self::assertResponseRedirects(null, 307);
+        self::assertResponseHeaderSame('X-Example', 'foo');
+    }
+
+    #[Test]
+    public function extbaseResponseHeadersAreAddedToPageResponse(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/Database/webtestcase_header.csv');
+
+        $this->createClient()->request('GET', '/page2');
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('X-Example', 'foo');
+        self::assertResponseHeaderSame('Content-Type', 'text/html; charset=utf-8');
     }
 
     #[Test]

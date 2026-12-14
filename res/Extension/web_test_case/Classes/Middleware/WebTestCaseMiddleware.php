@@ -20,6 +20,11 @@ class WebTestCaseMiddleware implements MiddlewareInterface, LoggerAwareInterface
     private static ?int $overrideStatus = null;
 
     /**
+     * @var array<string, string[]>
+     */
+    private static array $headers = [];
+
+    /**
      * @see \TYPO3\CMS\Extbase\Core\Bootstrap::handleFrontendRequest()
      */
     public static function overrideStatus(int $status): void
@@ -27,9 +32,24 @@ class WebTestCaseMiddleware implements MiddlewareInterface, LoggerAwareInterface
         self::$overrideStatus = $status;
     }
 
+    /**
+     * Headers of Extbase plugins, a later header replaces an earlier one with the same name like PHP's header() does.
+     *
+     * @param array<string, string[]> $headers
+     * @see \TYPO3\CMS\Extbase\Core\Bootstrap::handleFrontendRequest()
+     */
+    public static function addHeaders(array $headers): void
+    {
+        foreach ($headers as $name => $values) {
+            $key = strtolower($name);
+            self::$headers[$key] = $key === 'set-cookie' ? [...self::$headers[$key] ?? [], ...$values] : $values;
+        }
+    }
+
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         self::$overrideStatus = null;
+        self::$headers = [];
 
         // $request = $request->withCookieParams($_COOKIE);
         $this->logger->info('Request', [
@@ -50,6 +70,8 @@ class WebTestCaseMiddleware implements MiddlewareInterface, LoggerAwareInterface
             $response = $GLOBALS['TSFE']->fe_user->appendCookieToResponse($response);
         }
 
+        $response = self::applyHeaders($response);
+
         $overrideStatus = self::consumeOverrideStatus();
         if ($overrideStatus !== null) {
             $response = $response->withStatus($overrideStatus);
@@ -61,6 +83,25 @@ class WebTestCaseMiddleware implements MiddlewareInterface, LoggerAwareInterface
             'headers' => $response->getHeaders(),
             '_COOKIE' => $_COOKIE,
         ]);
+
+        return $response;
+    }
+
+    /**
+     * Headers of the page response win, cookies are appended.
+     *
+     * @see \TYPO3\CMS\Core\Http\AbstractApplication::sendResponse()
+     */
+    private static function applyHeaders(ResponseInterface $response): ResponseInterface
+    {
+        foreach (self::$headers as $name => $values) {
+            if ($name === 'set-cookie') {
+                $response = $response->withAddedHeader($name, $values);
+            } elseif (!$response->hasHeader($name)) {
+                $response = $response->withHeader($name, $values);
+            }
+        }
+        self::$headers = [];
 
         return $response;
     }

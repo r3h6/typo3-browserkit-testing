@@ -53,6 +53,17 @@ class ExampleController extends ActionController implements LoggerAwareInterface
         throw new PropagateResponseException(new RedirectResponse($uri), 1477070964);
     }
 
+    public function redirectWithStatusAction(): ResponseInterface
+    {
+        return $this->redirectToUri($this->uriBuilder->uriFor('show'), statusCode: Response::HTTP_TEMPORARY_REDIRECT)
+            ->withHeader('X-Example', 'foo');
+    }
+
+    public function headerAction(): ResponseInterface
+    {
+        return $this->htmlResponse('header_action')->withHeader('X-Example', 'foo');
+    }
+
     public function showAction(): ResponseInterface
     {
         return $this->htmlResponse();

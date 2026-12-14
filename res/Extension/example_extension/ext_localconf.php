@@ -72,3 +72,19 @@ ExtensionUtility::configurePlugin(
     [ExampleController::class => 'counter'],
     ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
 );
+
+ExtensionUtility::configurePlugin(
+    'ExampleExtension',
+    'RedirectWithStatus',
+    [ExampleController::class => 'redirectWithStatus,show'],
+    [ExampleController::class => 'redirectWithStatus'],
+    ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
+);
+
+ExtensionUtility::configurePlugin(
+    'ExampleExtension',
+    'Header',
+    [ExampleController::class => 'header'],
+    [ExampleController::class => 'header'],
+    ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
+);
