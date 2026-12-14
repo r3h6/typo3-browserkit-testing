@@ -6,14 +6,11 @@ namespace R3H6\WebTestCase\Middleware;
 
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerAwareInterface;
-use TYPO3\CMS\Core\Core\Environment;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use TYPO3\CMS\Extbase\Core\Bootstrap;
-use TYPO3\CMS\Extbase\Utility\DebuggerUtility;
 
 
 class WebTestCaseMiddleware implements MiddlewareInterface, LoggerAwareInterface
@@ -23,7 +20,7 @@ class WebTestCaseMiddleware implements MiddlewareInterface, LoggerAwareInterface
     private static ?int $overrideStatus = null;
 
     /**
-     * @see Bootstrap::handleFrontendRequest()
+     * @see \TYPO3\CMS\Extbase\Core\Bootstrap::handleFrontendRequest()
      */
     public static function overrideStatus(int $status): void
     {
@@ -53,17 +50,26 @@ class WebTestCaseMiddleware implements MiddlewareInterface, LoggerAwareInterface
             $response = $GLOBALS['TSFE']->fe_user->appendCookieToResponse($response);
         }
 
-        if (self::$overrideStatus !== null) {
-            $response = $response->withStatus(self::$overrideStatus);
+        $overrideStatus = self::consumeOverrideStatus();
+        if ($overrideStatus !== null) {
+            $response = $response->withStatus($overrideStatus);
         }
 
         $this->logger->info('Response', [
             'statusCode' => $response->getStatusCode(),
-            'isOverrideStatus' => self::$overrideStatus !== null,
+            'isOverrideStatus' => $overrideStatus !== null,
             'headers' => $response->getHeaders(),
             '_COOKIE' => $_COOKIE,
         ]);
 
         return $response;
+    }
+
+    private static function consumeOverrideStatus(): ?int
+    {
+        $overrideStatus = self::$overrideStatus;
+        self::$overrideStatus = null;
+
+        return $overrideStatus;
     }
 }
