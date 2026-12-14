@@ -33,6 +33,17 @@
     <button type="submit">Save</button>
 </f:form>
 
+<f:form action="counter" id="label-form" pluginName="Counter">
+    <label>Wrapped note <input type="text" name="tx_exampleextension_counter[message]" /></label>
+    <label for="label:color">Favourite color</label>
+    <select name="tx_exampleextension_counter[color]" id="label:color">
+        <option value="">None</option>
+        <option value="red">Red</option>
+        <option value="green">Green</option>
+    </select>
+    <button type="submit">Apply</button>
+</f:form>
+
 <ul class="counter-items">
     <li>Alpha</li>
     <li>Beta</li>

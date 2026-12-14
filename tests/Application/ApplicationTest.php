@@ -74,6 +74,17 @@ class ApplicationTest extends WebTestCase
         $I->see('CUG', 'h1');
     }
 
+    #[Test]
+    public function loginByLabel(): void
+    {
+        $I = new AnonymousVisitor();
+        $I->amOnUrl('/login');
+        $I->fillField('Username', 'cug');
+        $I->fillField('Password', 'Password$1');
+        $I->click('Login', '.frame-type-felogin_login');
+        $I->see('Login successful');
+    }
+
 /*
     protected array $pathsToLinkInTestInstance = [
         '../../../../../../res/Fixtures/Folder/fileadmin/form_definitions' => 'fileadmin/form_definitions'

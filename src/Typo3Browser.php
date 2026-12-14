@@ -116,23 +116,15 @@ final class Typo3Browser extends AbstractBrowser
     public function clickElement(string $selector, ?string $context = null): Crawler
     {
         $nodes = $this->findElement($selector, $context);
+        if ($nodes->matches('label')) {
+            $nodes = $this->resolveLabelTarget($nodes);
+        }
         if ($nodes->matches('a')) {
             $link = $nodes->link();
             return $this->click($link);
         }
         if ($nodes->matches('button, input[type="submit"], input[type="button"], input[type="image"]')) {
             return $this->clickButton($nodes);
-        }
-        // Check for label to click associated input
-        if ($nodes->matches('label')) {
-            $for = (string)($nodes->attr('for') ?? '');
-            if ($for !== '') {
-                return $this->clickElement('#' . $for);
-            }
-            $control = $nodes->first()->filter('input:not([type="hidden"]), select, textarea')->first();
-            if ($control->count() > 0) {
-                $nodes = $control;
-            }
         }
         // Handle checkboxes and radio buttons
         if ($nodes->matches('input[type="checkbox"], input[type="radio"]')) {
@@ -144,6 +136,26 @@ final class Typo3Browser extends AbstractBrowser
         }
 
         return $nodes;
+    }
+
+    /**
+     * Resolves a label to its associated control: the element referenced by
+     * its "for" attribute, otherwise its first labelable descendant.
+     * Returns the label itself if it has no associated control.
+     */
+    private function resolveLabelTarget(Crawler $label): Crawler
+    {
+        $label = $label->first();
+        $for = (string)($label->attr('for') ?? '');
+        if ($for !== '') {
+            $target = $this->crawler->filterXPath('//*[@id=' . Crawler::xpathLiteral($for) . ']')->first();
+            if ($target->count() === 0) {
+                throw new \RuntimeException('Could not find element with id "' . $for . '" referenced by label.');
+            }
+            return $target;
+        }
+        $control = $label->filter('input:not([type="hidden"]), select, textarea')->first();
+        return $control->count() > 0 ? $control : $label;
     }
 
     private function toggleCheckable(\DOMElement $input): void
@@ -195,6 +207,9 @@ final class Typo3Browser extends AbstractBrowser
     public function setInputValue(string $selector, string|int $value): void
     {
         $nodes = $this->findElement($selector);
+        if ($nodes->matches('label')) {
+            $nodes = $this->resolveLabelTarget($nodes);
+        }
 
         /** @var \DOMNode|null $node */
         $node = $nodes->getNode(0);
