@@ -40,6 +40,11 @@ final class Typo3Browser extends AbstractBrowser
         parent::__construct();
     }
 
+    public function getTestCase(): WebTestCase
+    {
+        return $this->testCase;
+    }
+
     public function setDefaultContext(?InternalRequestContext $context): void
     {
         $this->context = $context;

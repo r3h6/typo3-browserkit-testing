@@ -9,9 +9,8 @@ class AuthenticatedUser
 {
     use PhpBrowserTrait;
 
-    public function __construct(int $userId)
+    public function __construct(int $userId, ?WebTestCase $testCase = null)
     {
-        $defaultContext = (new InternalRequestContext())->withFrontendUserId($userId);
-        WebTestCase::getClient()->setDefaultContext($defaultContext);
+        $this->createOwnClient($testCase, (new InternalRequestContext())->withFrontendUserId($userId));
     }
 }
