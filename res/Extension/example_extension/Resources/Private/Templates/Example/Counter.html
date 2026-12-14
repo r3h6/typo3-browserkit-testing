@@ -9,3 +9,12 @@
     <f:form.textfield name="message" id="counter-message" />
     <button type="submit" name="send" value="1">Send</button>
 </f:form>
+
+<f:form action="counter" id="lookup-form" pluginName="Counter">
+    <f:form.hidden name="count" value="{count + 1}" />
+    <label for="lookup-message">E-Mail (optional)</label>
+    <f:form.textfield name="message" id="lookup-message" />
+    <label for="lookup-quote">Quote "it's"</label>
+    <textarea name='quote"field' id="lookup-quote"></textarea>
+    <button type="submit">Send!</button>
+</f:form>

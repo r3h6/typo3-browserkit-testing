@@ -12,6 +12,8 @@ use Symfony\Component\BrowserKit\AbstractBrowser;
 use Symfony\Component\BrowserKit\HttpBrowser;
 use Symfony\Component\BrowserKit\Request;
 use Symfony\Component\BrowserKit\Response;
+use Symfony\Component\CssSelector\CssSelectorConverter;
+use Symfony\Component\CssSelector\Exception\SyntaxErrorException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
@@ -47,9 +49,11 @@ final class Typo3Browser extends AbstractBrowser
     {
         $crawler = $context ? $this->crawler->filter($context) : $this->crawler;
 
-        $nodes = $crawler->filter($selector);
-        if ($nodes->count() > 0) {
-            return $nodes;
+        if ($this->isValidCssSelector($selector)) {
+            $nodes = $crawler->filter($selector);
+            if ($nodes->count() > 0) {
+                return $nodes;
+            }
         }
         $nodes = $crawler->selectLink($selector);
         if ($nodes->count() > 0) {
@@ -64,17 +68,28 @@ final class Typo3Browser extends AbstractBrowser
             return $nodes;
         }
         // Find by label text by xpath
-        $nodes = $crawler->filterXPath('//label[contains(normalize-space(.), "' . $selector . '")]');
+        $literal = Crawler::xpathLiteral($selector);
+        $nodes = $crawler->filterXPath('//label[contains(normalize-space(.), ' . $literal . ')]');
         if ($nodes->count() > 0) {
             return $nodes;
         }
         // Find input/textarea/select by name attribute
-        $nodes = $crawler->filter('input:not([type="hidden"])[name="' . $selector . '"], textarea[name="' . $selector . '"], select[name="' . $selector . '"]');
+        $nodes = $crawler->filterXPath('descendant-or-self::*[(self::input[not(@type="hidden")] or self::textarea or self::select) and @name=' . $literal . ']');
         if ($nodes->count() > 0) {
             return $nodes;
         }
 
         throw new \RuntimeException('Could not find element with selector/text: ' . $selector);
+    }
+
+    private function isValidCssSelector(string $selector): bool
+    {
+        try {
+            (new CssSelectorConverter())->toXPath($selector);
+            return true;
+        } catch (SyntaxErrorException) {
+            return false;
+        }
     }
 
     public function clickButton(Crawler|string $selector, array $values = []): Crawler
