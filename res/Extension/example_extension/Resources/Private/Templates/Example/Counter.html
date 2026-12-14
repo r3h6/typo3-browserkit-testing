@@ -1,6 +1,8 @@
 <div class="counter-result">
     Submissions: {count}
     Message: {message}
+    Options: [{options}]
+    Color: [{color}]
 </div>
 
 <f:form action="counter" id="counter-form" pluginName="Counter">
@@ -17,6 +19,18 @@
     <label for="lookup-quote">Quote "it's"</label>
     <textarea name='quote"field' id="lookup-quote"></textarea>
     <button type="submit">Send!</button>
+</f:form>
+
+<f:form action="counter" id="checkable-form" pluginName="Counter">
+    <input type="checkbox" name="tx_exampleextension_counter[options][]" value="alpha" id="option-alpha" />
+    <label for="option-alpha">Option alpha</label>
+    <input type="checkbox" name="tx_exampleextension_counter[options][]" value="beta" id="option-beta" checked="checked" />
+    <label for="option-beta">Option beta</label>
+    <label><input type="checkbox" name="tx_exampleextension_counter[options][]" value="wrapped" /> Option wrapped</label>
+    <input type="radio" name="tx_exampleextension_counter[color]" value="red" id="color-red" />
+    <input type="radio" name="tx_exampleextension_counter[color]" value="green" id="color-green" />
+    <input type="radio" name="tx_exampleextension_counter[color]" value="blue" id="color-blue" checked="checked" />
+    <button type="submit">Save</button>
 </f:form>
 
 <ul class="counter-items">

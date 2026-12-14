@@ -90,11 +90,13 @@ class ExampleController extends ActionController implements LoggerAwareInterface
         return $this->htmlResponse();
     }
 
-    public function counterAction(int $count = 0, string $message = ''): ResponseInterface
+    public function counterAction(int $count = 0, string $message = '', array $options = [], string $color = ''): ResponseInterface
     {
         $this->view->assignMultiple([
             'count' => $count,
             'message' => $message,
+            'options' => implode(',', $options),
+            'color' => $color,
         ]);
         return $this->htmlResponse();
     }

@@ -129,22 +129,67 @@ final class Typo3Browser extends AbstractBrowser
             if ($for !== '') {
                 return $this->clickElement('#' . $for);
             }
+            $control = $nodes->first()->filter('input:not([type="hidden"]), select, textarea')->first();
+            if ($control->count() > 0) {
+                $nodes = $control;
+            }
         }
         // Handle checkboxes and radio buttons
         if ($nodes->matches('input[type="checkbox"], input[type="radio"]')) {
-            foreach ($nodes as $node) {
-                if ($node instanceof \DOMElement) {
-                    $node->removeAttribute('checked');
-                }
-            }
             $input = $nodes->getNode(0);
             if ($input instanceof \DOMElement) {
-                $input->setAttribute('checked', 'checked');
+                $this->toggleCheckable($input);
             }
             return $nodes;
         }
 
         return $nodes;
+    }
+
+    private function toggleCheckable(\DOMElement $input): void
+    {
+        if (strtolower($input->getAttribute('type')) === 'checkbox') {
+            if ($input->hasAttribute('checked')) {
+                $input->removeAttribute('checked');
+            } else {
+                $input->setAttribute('checked', 'checked');
+            }
+            return;
+        }
+
+        foreach ($this->findRadioGroup($input) as $radio) {
+            $radio->removeAttribute('checked');
+        }
+        $input->setAttribute('checked', 'checked');
+    }
+
+    /**
+     * @return iterable<\DOMElement>
+     */
+    private function findRadioGroup(\DOMElement $radio): iterable
+    {
+        $name = $radio->getAttribute('name');
+        if ($name === '') {
+            return [$radio];
+        }
+        $scope = $radio->ownerDocument;
+        for ($parent = $radio->parentNode; $parent !== null; $parent = $parent->parentNode) {
+            if ($parent instanceof \DOMElement && strtolower($parent->tagName) === 'form') {
+                $scope = $parent;
+                break;
+            }
+        }
+        if ($scope === null) {
+            return [$radio];
+        }
+        $xpath = new \DOMXPath($radio->ownerDocument);
+        $query = './/input[translate(@type, "RADIO", "radio")="radio" and @name=' . Crawler::xpathLiteral($name) . ']';
+        $radios = $xpath->query($query, $scope);
+
+        return $radios === false ? [$radio] : array_filter(
+            iterator_to_array($radios),
+            static fn(\DOMNode $node): bool => $node instanceof \DOMElement,
+        );
     }
 
     public function setInputValue(string $selector, string|int $value): void
