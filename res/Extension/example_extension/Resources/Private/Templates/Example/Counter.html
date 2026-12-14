@@ -1,0 +1,11 @@
+<div class="counter-result">
+    Submissions: {count}
+    Message: {message}
+</div>
+
+<f:form action="counter" id="counter-form" pluginName="Counter">
+    <f:form.hidden name="count" value="{count + 1}" />
+    <label for="counter-message">Message</label>
+    <f:form.textfield name="message" id="counter-message" />
+    <button type="submit" name="send" value="1">Send</button>
+</f:form>

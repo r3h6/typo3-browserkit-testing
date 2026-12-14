@@ -64,3 +64,11 @@ ExtensionUtility::configurePlugin(
     [ExampleController::class => 'httpStatus'],
     ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
 );
+
+ExtensionUtility::configurePlugin(
+    'ExampleExtension',
+    'Counter',
+    [ExampleController::class => 'counter'],
+    [ExampleController::class => 'counter'],
+    ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
+);

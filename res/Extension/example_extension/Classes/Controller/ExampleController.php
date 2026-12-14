@@ -79,6 +79,15 @@ class ExampleController extends ActionController implements LoggerAwareInterface
         return $this->htmlResponse();
     }
 
+    public function counterAction(int $count = 0, string $message = ''): ResponseInterface
+    {
+        $this->view->assignMultiple([
+            'count' => $count,
+            'message' => $message,
+        ]);
+        return $this->htmlResponse();
+    }
+
     public function httpStatusAction(): ResponseInterface
     {
         return $this->htmlResponse('http_bad_request')->withStatus(Response::HTTP_BAD_REQUEST);

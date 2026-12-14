@@ -65,6 +65,7 @@ trait PhpBrowserTrait
         if ($button) {
             $button = WebTestCase::getClient()->findElement($button, $selector);
             WebTestCase::getClient()->clickButton($button, $params);
+            return;
         }
         $form = WebTestCase::getClient()->getCrawler()->filter($selector)->form($params);
         WebTestCase::getClient()->submit($form);
