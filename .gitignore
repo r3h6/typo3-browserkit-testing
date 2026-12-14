@@ -4,5 +4,7 @@
 /var
 .idea
 .vscode
+/.ddev/**/*adminer*
+/.ddev/**/*phpmyadmin*
 /.ddev/**/*assistant-claude*
 /.ddev/**/*gitleaks*
