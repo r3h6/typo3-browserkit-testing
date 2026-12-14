@@ -76,10 +76,16 @@ abstract class WebTestCase extends FunctionalTestCase
     }
 
     /**
+     * Only usable when the instance's sites folder is not linked to a path outside the test instance
+     * (as done by $autoConfigure = true): set $autoConfigure = false, or instead of calling this method
+     * link a dedicated fixture sites folder to 'typo3conf/sites' via $pathsToLinkInTestInstance.
+     *
      * @param array<int, string> $sites
      */
     protected function setUpSites(int $pageId, array $sites = []): void
     {
+        $this->assertSitesPathIsInsideInstance();
+
         if (empty($sites[$pageId])) {
             $sites[$pageId] = __DIR__ . '/../res/Fixtures/Frontend/site.yaml';
         }
@@ -97,6 +103,24 @@ abstract class WebTestCase extends FunctionalTestCase
                 GeneralUtility::writeFile($target, $fileContent);
             }
         }
+    }
+
+    private function assertSitesPathIsInsideInstance(): void
+    {
+        $sitesPath = realpath(Environment::getConfigPath() . '/sites');
+        $instancePath = realpath(self::getInstancePath());
+        if ($sitesPath === false || $instancePath === false || str_starts_with($sitesPath, $instancePath . '/')) {
+            return;
+        }
+
+        throw new \LogicException(
+            sprintf(
+                'setUpSites() refuses to write into "%s" because it is outside the test instance (e.g. the project\'s own sites linked by auto configuration). '
+                . 'Set "protected bool $autoConfigure = false;", or link a dedicated fixture sites folder to "typo3conf/sites" via $pathsToLinkInTestInstance instead of calling setUpSites().',
+                $sitesPath
+            ),
+            1765750000
+        );
     }
 
     protected function importSQLDataSet(string $sqlFile): void
