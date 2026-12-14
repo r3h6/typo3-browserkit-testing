@@ -55,6 +55,15 @@ abstract class WebTestCase extends FunctionalTestCase
         self::$container = $this->getContainer();
     }
 
+    protected function tearDown(): void
+    {
+        // Both are per-test state, they must not leak into the next test.
+        unset($GLOBALS['__TYPO3_CONF_VARS']);
+        self::getClient(null);
+
+        parent::tearDown();
+    }
+
     public function createClient(): Typo3Browser
     {
         $client = new Typo3Browser($this);
