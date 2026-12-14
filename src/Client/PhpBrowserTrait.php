@@ -73,12 +73,12 @@ trait PhpBrowserTrait
 
     public function see(string $text, string $selector = 'body'): void
     {
-        WebTestCase::assertSelectorTextContains($selector, $text);
+        WebTestCase::assertAnySelectorTextContains($selector, $text);
     }
 
     public function dontSee(string $text, string $selector = 'body'): void
     {
-        WebTestCase::assertSelectorTextNotContains($selector, $text);
+        WebTestCase::assertAnySelectorTextNotContains($selector, $text);
     }
 
     public function seeElement(string $selector): void
