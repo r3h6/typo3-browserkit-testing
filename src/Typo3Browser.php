@@ -204,12 +204,19 @@ final class Typo3Browser extends AbstractBrowser
         );
     }
 
-    public function setInputValue(string $selector, string|int $value): void
+    /**
+     * Finds a form field by CSS selector, name or label text. A matching
+     * label is resolved to its associated control.
+     */
+    public function findField(string $selector): Crawler
     {
         $nodes = $this->findElement($selector);
-        if ($nodes->matches('label')) {
-            $nodes = $this->resolveLabelTarget($nodes);
-        }
+        return $nodes->matches('label') ? $this->resolveLabelTarget($nodes) : $nodes;
+    }
+
+    public function setInputValue(string $selector, string|int $value): void
+    {
+        $nodes = $this->findField($selector);
 
         /** @var \DOMNode|null $node */
         $node = $nodes->getNode(0);

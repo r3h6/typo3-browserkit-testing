@@ -4,6 +4,10 @@ namespace R3H6\Typo3BrowserkitTesting\Client;
 
 use R3H6\Typo3BrowserkitTesting\Typo3Browser;
 use R3H6\Typo3BrowserkitTesting\WebTestCase;
+use Symfony\Component\CssSelector\CssSelectorConverter;
+use Symfony\Component\CssSelector\Exception\SyntaxErrorException;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 
@@ -135,7 +139,107 @@ trait PhpBrowserTrait
         WebTestCase::assertSelectorNotExists('a:contains("' . $link . '")');
     }
 
-    public function grabFromCurrentPage(string $selector): void {}
+    /**
+     * Returns the normalized text of the first element matching a CSS or XPath
+     * selector. A regex returns its first capture group (or the full match)
+     * from the page source.
+     */
+    public function grabTextFrom(string $selector): string
+    {
+        $content = $this->activateClient()->getInternalResponse()->getContent();
+        $isRegex = @preg_match($selector, $content, $matches);
+        if ($isRegex !== false) {
+            if ($isRegex === 0) {
+                WebTestCase::fail('No match for regex "' . $selector . '" in page source.');
+            }
+            return $matches[1] ?? $matches[0];
+        }
+        return $this->matchFirstElement($selector)->text();
+    }
+
+    public function grabAttributeFrom(string $selector, string $attribute): ?string
+    {
+        return $this->matchFirstElement($selector)->attr($attribute);
+    }
+
+    /**
+     * Returns path, query and fragment of the current URL, or the first
+     * capture group of the given regex applied to it.
+     */
+    public function grabFromCurrentUrl(?string $regex = null): string
+    {
+        $uri = new Uri($this->activateClient()->getRequest()->getUri());
+        $current = ($uri->getPath() ?: '/')
+            . ($uri->getQuery() !== '' ? '?' . $uri->getQuery() : '')
+            . ($uri->getFragment() !== '' ? '#' . $uri->getFragment() : '');
+        if ($regex === null) {
+            return $current;
+        }
+        if (!preg_match($regex, $current, $matches)) {
+            WebTestCase::fail('Could not match "' . $regex . '" in current URL "' . $current . '".');
+        }
+        if (!isset($matches[1])) {
+            WebTestCase::fail('Nothing to grab, the regex "' . $regex . '" needs a capture group.');
+        }
+        return $matches[1];
+    }
+
+    /**
+     * Returns the value of a form field found by CSS selector, name or label.
+     * Checkboxes matched by name return the list of checked values.
+     *
+     * @return string|list<string>
+     */
+    public function grabValueFrom(string $selector): string|array
+    {
+        try {
+            $field = $this->activateClient()->findField($selector);
+        } catch (\RuntimeException $e) {
+            WebTestCase::fail('Could not find form field "' . $selector . '": ' . $e->getMessage());
+        }
+        $node = $field->getNode(0);
+        $tag = $node instanceof \DOMElement ? strtolower($node->tagName) : '';
+        return match ($tag) {
+            'input' => $this->grabInputValue($node, $field),
+            'textarea' => $node->textContent,
+            'select' => (new ChoiceFormField($node))->getValue() ?? '',
+            default => WebTestCase::fail('Element "' . $selector . '" is not a form field.'),
+        };
+    }
+
+    /**
+     * @return string|list<string>
+     */
+    private function grabInputValue(\DOMElement $input, Crawler $matches): string|array
+    {
+        $type = strtolower($input->getAttribute('type'));
+        if ($type !== 'checkbox' && $type !== 'radio') {
+            return $input->getAttribute('value');
+        }
+        $sameType = $matches->filter('input[type="' . $type . '"]');
+        $checked = $sameType->filter('[checked]')->each(static fn(Crawler $node): string => (string)$node->attr('value'));
+        if ($type === 'checkbox' && $sameType->count() > 1) {
+            return $checked;
+        }
+        return $checked[0] ?? '';
+    }
+
+    /**
+     * Matches a CSS selector, falling back to XPath, and fails if nothing matches.
+     */
+    private function matchFirstElement(string $selector): Crawler
+    {
+        try {
+            $xpath = (new CssSelectorConverter())->toXPath($selector);
+        } catch (SyntaxErrorException) {
+            $xpath = $selector;
+        }
+        $nodes = $this->activateClient()->getCrawler()->filterXPath($xpath);
+        if ($nodes->count() === 0) {
+            WebTestCase::fail('No element found matching "' . $selector . '".');
+        }
+        return $nodes->first();
+    }
 
     private function createOwnClient(?WebTestCase $testCase, ?InternalRequestContext $context = null): void
     {
