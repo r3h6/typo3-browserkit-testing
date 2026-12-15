@@ -28,6 +28,14 @@ abstract class WebTestCase extends FunctionalTestCase
 
     protected bool $autoConfigure = true;
     protected ?string $typo3DatabaseDump = null;
+
+    /**
+     * Write a Markdown snapshot of every frontend request/response to
+     * "<var path>/typo3-browserkit-testing/". The environment variable
+     * "typo3BrowserkitSnapshots" overrides this value when it is set.
+     */
+    protected bool $createSnapshots = false;
+
     private static string $projectRoot;
 
     public static function setUpBeforeClass(): void
@@ -66,8 +74,24 @@ abstract class WebTestCase extends FunctionalTestCase
 
     public function createClient(): Typo3Browser
     {
-        $client = new Typo3Browser($this);
-        return self::getClient($client);
+        return self::getClient($this->createBrowser());
+    }
+
+    /**
+     * Creates a client without making it the current one; used for createClient() and for the actors.
+     */
+    public function createBrowser(?InternalRequestContext $context = null): Typo3Browser
+    {
+        return new Typo3Browser($this, $context, $this->shouldCreateSnapshots());
+    }
+
+    private function shouldCreateSnapshots(): bool
+    {
+        $envValue = getenv('typo3BrowserkitSnapshots');
+        if ($envValue === false || $envValue === '') {
+            return $this->createSnapshots;
+        }
+        return filter_var($envValue, FILTER_VALIDATE_BOOLEAN);
     }
 
     public function doFrontendRequest(InternalRequest $request, InternalRequestContext $context): ResponseInterface

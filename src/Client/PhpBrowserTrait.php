@@ -250,7 +250,7 @@ trait PhpBrowserTrait
             }
             $testCase = $currentClient->getTestCase();
         }
-        $this->client = new Typo3Browser($testCase, $context);
+        $this->client = $testCase->createBrowser($context);
     }
 
     /**

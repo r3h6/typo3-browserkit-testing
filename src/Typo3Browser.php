@@ -33,9 +33,12 @@ final class Typo3Browser extends AbstractBrowser
 {
     /** @var array<string, string> */
     private array $pendingFileUploads = [];
+    private static int $snapshotCount = 0;
+
     public function __construct(
         private readonly WebTestCase $testCase,
         private ?InternalRequestContext $context = null,
+        private readonly bool $createSnapshots = false,
     ) {
         parent::__construct();
     }
@@ -385,7 +388,9 @@ final class Typo3Browser extends AbstractBrowser
         try {
             $typo3Response = $this->testCase->doFrontendRequest($typo3Request, $typo3Context);
         } finally {
-            $this->makeSnapshot($typo3Request, $typo3Response);
+            if ($this->createSnapshots) {
+                $this->makeSnapshot($typo3Request, $typo3Response);
+            }
         }
 
         GeneralUtility::makeInstance(PersistenceManagerInterface::class)->persistAll();
@@ -443,7 +448,9 @@ final class Typo3Browser extends AbstractBrowser
             $markdown .= "- **Body:** N/A\n";
         }
 
-        $path = Environment::getVarPath() . '/typo3-browserkit-testing/' . uniqid('snapshot-', true) . '.md';
+        // A process wide counter keeps the files of all clients (actors) unique and in request order.
+        $fileName = sprintf('%06d-%s.md', ++self::$snapshotCount, $this->testCase->name());
+        $path = Environment::getVarPath() . '/typo3-browserkit-testing/' . $fileName;
         GeneralUtility::mkdir_deep(dirname($path));
         GeneralUtility::writeFile($path, $markdown);
     }

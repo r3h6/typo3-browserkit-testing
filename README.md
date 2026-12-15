@@ -28,3 +28,13 @@ You can find details on [Symfony's Testing Documentation](https://symfony.com/do
 ✅ Crawler Assertions<br>
 ✅ Mailer Assertions<br>
 
+## Snapshots
+
+Set `protected bool $createSnapshots = true;` in a test case to write a Markdown snapshot
+(request and full response) of every frontend request, including the requests of actors.
+The environment variable `typo3BrowserkitSnapshots` (`1`/`true`/`on`/`yes` or `0`/`false`/`off`/`no`)
+overrides the property when it is set, e.g. `typo3BrowserkitSnapshots=1 vendor/bin/phpunit ...`.
+
+Snapshots are written to `typo3temp/var/typo3-browserkit-testing/` of the test instance,
+e.g. `.Build/public/typo3temp/var/tests/functional-<hash>/typo3temp/var/typo3-browserkit-testing/000001-<testName>.md`.
+The testing framework removes the test instance when the test case runs again.
