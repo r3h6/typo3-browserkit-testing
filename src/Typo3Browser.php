@@ -374,9 +374,8 @@ final class Typo3Browser extends AbstractBrowser
             $typo3Request = $typo3Request->withUploadedFiles($uploadedFiles);
         }
 
-        $body = $this->prepareBody($request);
-        if ($body !== null) {
-            $typo3Request = $typo3Request->withBody(Utils::streamFor($body));
+        if (!\in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
+            $typo3Request = $this->withRequestBody($typo3Request, $request, $uploadedFiles !== []);
         }
 
         $typo3Request = $typo3Request->withCookieParams($request->getCookies());
@@ -506,17 +505,37 @@ final class Typo3Browser extends AbstractBrowser
         }
     }
 
-    private function prepareBody(Request $request): ?string
+    private function withRequestBody(InternalRequest $typo3Request, Request $request, bool $hasUploadedFiles): InternalRequest
     {
-        if (\in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
-            return null;
+        $content = (string)$request->getContent();
+        if ($content !== '') {
+            // The parsed body is left empty, as PHP leaves $_POST empty for non-form content types.
+            // Limitation: the testing framework parse_str()s the body of PUT/PATCH/POST/DELETE requests
+            // without parsed body, e.g. a JSON POST ends up with ['{"a":1}' => ''] as parsed body.
+            return $typo3Request->withBody(Utils::streamFor($content));
         }
 
-        if ($content = $request->getContent()) {
-            return $content;
+        // Multipart requests get the url-encoded fields as body, not a real multipart encoding:
+        // TYPO3 reads the parsed body and uploaded files only, and the testing framework would
+        // build the very same body from the parsed body anyway.
+        $body = http_build_query($this->castFormFields($request->getParameters()), '', '&');
+        parse_str($body, $parsedBody);
+        $typo3Request = $typo3Request->withBody(Utils::streamFor($body))->withParsedBody($parsedBody);
+
+        if (($body !== '' || $hasUploadedFiles) && !$typo3Request->hasHeader('Content-Type')) {
+            $contentType = $hasUploadedFiles ? 'multipart/form-data' : 'application/x-www-form-urlencoded';
+            $typo3Request = $typo3Request->withHeader('Content-Type', $contentType);
         }
 
-        $fields = $request->getParameters();
+        return $typo3Request;
+    }
+
+    /**
+     * @param array<mixed> $fields
+     * @return array<mixed>
+     */
+    private function castFormFields(array $fields): array
+    {
         array_walk_recursive($fields, $caster = static function (&$v) use (&$caster) {
             if (\is_object($v)) {
                 if ($vars = get_object_vars($v)) {
@@ -528,7 +547,7 @@ final class Typo3Browser extends AbstractBrowser
             }
         });
 
-        return http_build_query($fields, '', '&');
+        return $fields;
     }
 
     // {{{ Copied from HttpBrowser

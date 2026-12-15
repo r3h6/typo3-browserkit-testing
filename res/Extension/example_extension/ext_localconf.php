@@ -88,3 +88,11 @@ ExtensionUtility::configurePlugin(
     [ExampleController::class => 'header'],
     ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
 );
+
+ExtensionUtility::configurePlugin(
+    'ExampleExtension',
+    'RequestEcho',
+    [ExampleController::class => 'requestEcho'],
+    [ExampleController::class => 'requestEcho'],
+    ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
+);

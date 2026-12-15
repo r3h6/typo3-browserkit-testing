@@ -8,6 +8,7 @@ use Psr\Log\LoggerAwareTrait;
 use GuzzleHttp\RequestOptions;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\UploadedFileInterface;
 use R3H6\ExampleExtension\Dto\UploadForm;
 use Symfony\Component\HttpFoundation\Response;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -100,6 +101,27 @@ class ExampleController extends ActionController implements LoggerAwareInterface
             'topics' => implode(',', $topics),
         ]);
         return $this->htmlResponse();
+    }
+
+    public function requestEchoAction(): ResponseInterface
+    {
+        $uploadedFiles = $this->request->getUploadedFiles();
+        $fileNames = [];
+        array_walk_recursive($uploadedFiles, static function (UploadedFileInterface $file) use (&$fileNames): void {
+            $fileNames[] = $file->getClientFilename();
+        });
+        $values = [
+            'request-method' => $this->request->getMethod(),
+            'request-content-type' => $this->request->getHeaderLine('Content-Type'),
+            'request-parsed-body' => json_encode($this->request->getParsedBody()),
+            'request-body' => (string)$this->request->getBody(),
+            'request-uploaded-files' => implode(',', $fileNames),
+        ];
+        $html = '';
+        foreach ($values as $id => $value) {
+            $html .= '<pre id="' . $id . '">' . htmlspecialchars((string)$value) . '</pre>';
+        }
+        return $this->htmlResponse($html);
     }
 
     public function httpStatusAction(): ResponseInterface
