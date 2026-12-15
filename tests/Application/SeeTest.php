@@ -67,4 +67,45 @@ class SeeTest extends WebTestCase
         $this->expectException(ExpectationFailedException::class);
         $I->dontSee('Gamma', '.counter-items li');
     }
+
+    #[Test]
+    public function dontSeePassesWhenSelectorMatchesNothing(): void
+    {
+        $I = new AnonymousVisitor();
+        $I->amOnPage('/page2');
+
+        $I->dontSee('Error', '.alert');
+    }
+
+    #[Test]
+    public function dontSeeInTitlePassesWhenPageHasNoTitle(): void
+    {
+        $this->addTypoScriptToTemplateRecord(1, 'config.noPageTitle = 2');
+        $I = new AnonymousVisitor();
+        $I->amOnPage('/page2');
+        $I->dontSeeElement('title');
+
+        $I->dontSeeInTitle('Error');
+    }
+
+    #[Test]
+    public function dontSeeInTitleFailsWhenTitleContainsText(): void
+    {
+        $I = new AnonymousVisitor();
+        $I->amOnPage('/page2');
+        $title = $I->grabTextFrom('title');
+
+        $this->expectException(ExpectationFailedException::class);
+        $I->dontSeeInTitle($title);
+    }
+
+    #[Test]
+    public function dontSeeElementAndDontSeeLinkPassWhenNothingMatches(): void
+    {
+        $I = new AnonymousVisitor();
+        $I->amOnPage('/page2');
+
+        $I->dontSeeElement('.alert');
+        $I->dontSeeLink('Does not exist');
+    }
 }

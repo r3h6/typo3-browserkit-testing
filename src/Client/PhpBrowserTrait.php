@@ -2,12 +2,15 @@
 
 namespace R3H6\Typo3BrowserkitTesting\Client;
 
+use PHPUnit\Framework\Constraint\LogicalNot;
 use R3H6\Typo3BrowserkitTesting\Typo3Browser;
 use R3H6\Typo3BrowserkitTesting\WebTestCase;
 use Symfony\Component\CssSelector\CssSelectorConverter;
 use Symfony\Component\CssSelector\Exception\SyntaxErrorException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\DomCrawler\Test\Constraint\CrawlerAnySelectorTextContains;
+use Symfony\Component\DomCrawler\Test\Constraint\CrawlerSelectorTextContains;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 
@@ -85,10 +88,16 @@ trait PhpBrowserTrait
         WebTestCase::assertAnySelectorTextContains($selector, $text);
     }
 
+    /**
+     * Passes if no element matching the selector contains the text,
+     * including when nothing matches the selector at all.
+     */
     public function dontSee(string $text, string $selector = 'body'): void
     {
-        $this->activateClient();
-        WebTestCase::assertAnySelectorTextNotContains($selector, $text);
+        WebTestCase::assertThat(
+            $this->activateClient()->getCrawler(),
+            new LogicalNot(new CrawlerAnySelectorTextContains($selector, $text))
+        );
     }
 
     public function seeElement(string $selector): void
@@ -109,10 +118,16 @@ trait PhpBrowserTrait
         WebTestCase::assertSelectorTextContains('html > head > title', $text);
     }
 
+    /**
+     * Passes if the title does not contain the text, including when the page
+     * has no title.
+     */
     public function dontSeeInTitle(string $text): void
     {
-        $this->activateClient();
-        WebTestCase::assertSelectorTextNotContains('html > head > title', $text);
+        WebTestCase::assertThat(
+            $this->activateClient()->getCrawler(),
+            new LogicalNot(new CrawlerSelectorTextContains('html > head > title', $text))
+        );
     }
 
     public function seeInCurrentUrl(string $expected): void
