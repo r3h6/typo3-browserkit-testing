@@ -40,33 +40,18 @@ trait PhpBrowserTrait
         $this->activateClient()->clickElement($selector, $context);
     }
 
-    public function selectOption(string ...$selectors): void
+    /**
+     * Selects an option of a select field, or a radio button of a group, by
+     * value or text. The field is found by CSS selector, name or label.
+     *
+     * @param string|list<string> $option An array selects several options of a multi-select
+     */
+    public function selectOption(string $select, string|array $option): void
     {
-        if (empty($selectors)) {
-            throw new \RuntimeException('No selectors provided to selectOption');
-        }
-        foreach ($selectors as $selector) {
-            $option = $this->activateClient()->findElement($selector);
-            $optionNode = $option->getNode(0);
-            if (!$optionNode instanceof \DOMElement) {
-                throw new \RuntimeException('The selected option is not a valid DOM element.');
-            }
-            $select = $option->closest('select');
-            $selectNode = $select->getNode(0);
-            if (!$selectNode instanceof \DOMElement) {
-                throw new \RuntimeException('The option is not inside a select element.');
-            }
-            $multiple = $selectNode->hasAttribute('multiple');
-            if ($multiple === false) {
-                $options = $select->filter('option[selected]');
-                foreach ($options as $i => $opt) {
-                    if (!$opt instanceof \DOMElement) {
-                        continue;
-                    }
-                    $opt->removeAttribute('selected');
-                }
-            }
-            $optionNode->setAttribute('selected', 'selected');
+        try {
+            $this->activateClient()->selectOption($select, $option);
+        } catch (\RuntimeException $e) {
+            WebTestCase::fail('Could not select option in "' . $select . '": ' . $e->getMessage());
         }
     }
 

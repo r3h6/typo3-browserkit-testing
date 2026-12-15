@@ -3,6 +3,7 @@
     Message: {message}
     Options: [{options}]
     Color: [{color}]
+    Topics: [{topics}]
 </div>
 
 <f:form action="counter" id="counter-form" pluginName="Counter">
@@ -28,6 +29,7 @@
     <label for="option-beta">Option beta</label>
     <label><input type="checkbox" name="tx_exampleextension_counter[options][]" value="wrapped" /> Option wrapped</label>
     <input type="radio" name="tx_exampleextension_counter[color]" value="red" id="color-red" />
+    <label for="color-red">Paint it red</label>
     <input type="radio" name="tx_exampleextension_counter[color]" value="green" id="color-green" />
     <input type="radio" name="tx_exampleextension_counter[color]" value="blue" id="color-blue" checked="checked" />
     <button type="submit">Save</button>
@@ -42,6 +44,16 @@
         <option value="green">Green</option>
     </select>
     <button type="submit">Apply</button>
+</f:form>
+
+<f:form action="counter" id="topics-form" pluginName="Counter">
+    <label for="select-topics">Topics</label>
+    <select name="tx_exampleextension_counter[topics][]" id="select-topics" multiple="multiple">
+        <option value="news">News</option>
+        <option value="events" selected="selected">Events</option>
+        <option value="jobs"> Jobs </option>
+    </select>
+    <button type="submit">Filter</button>
 </f:form>
 
 <ul class="counter-items">

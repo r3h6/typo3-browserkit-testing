@@ -169,6 +169,11 @@ final class Typo3Browser extends AbstractBrowser
             return;
         }
 
+        $this->checkRadio($input);
+    }
+
+    private function checkRadio(\DOMElement $input): void
+    {
         foreach ($this->findRadioGroup($input) as $radio) {
             $radio->removeAttribute('checked');
         }
@@ -212,6 +217,76 @@ final class Typo3Browser extends AbstractBrowser
     {
         $nodes = $this->findElement($selector);
         return $nodes->matches('label') ? $this->resolveLabelTarget($nodes) : $nodes;
+    }
+
+    /**
+     * Selects options of a select field, or checks a radio button of a group,
+     * matched by value or text. Other options of the field are deselected.
+     *
+     * @param string|list<string> $option An array is only allowed for multi-selects
+     */
+    public function selectOption(string $selector, string|array $option): void
+    {
+        $field = $this->findField($selector);
+        $node = $field->getNode(0);
+        if ($node instanceof \DOMElement && strtolower($node->tagName) === 'select') {
+            $this->selectOptionsOf($node, $option);
+            return;
+        }
+        if ($node instanceof \DOMElement && $field->matches('input[type="radio"]')) {
+            if (is_array($option)) {
+                throw new \RuntimeException('Only one radio button of a group can be selected.');
+            }
+            $this->checkRadio($this->findRadioOption($node, $option));
+            return;
+        }
+        throw new \RuntimeException('Element "' . $selector . '" is neither a select nor a radio button.');
+    }
+
+    /**
+     * @param string|list<string> $option
+     */
+    private function selectOptionsOf(\DOMElement $select, string|array $option): void
+    {
+        if (is_array($option) && !$select->hasAttribute('multiple')) {
+            throw new \RuntimeException('Multiple options given for a select without "multiple" attribute.');
+        }
+        $wanted = (array)$option;
+        $found = [];
+        foreach ($select->getElementsByTagName('option') as $node) {
+            $matches = array_intersect($wanted, [$node->getAttribute('value'), trim($node->textContent)]);
+            if ($matches === []) {
+                $node->removeAttribute('selected');
+                continue;
+            }
+            $node->setAttribute('selected', 'selected');
+            $found = [...$found, ...$matches];
+        }
+        $missing = array_diff($wanted, $found);
+        if ($missing !== []) {
+            throw new \RuntimeException('Option "' . implode('", "', $missing) . '" not found.');
+        }
+    }
+
+    private function findRadioOption(\DOMElement $radio, string $option): \DOMElement
+    {
+        foreach ($this->findRadioGroup($radio) as $candidate) {
+            if ($candidate->getAttribute('value') === $option || $this->labelTextOf($candidate) === $option) {
+                return $candidate;
+            }
+        }
+        throw new \RuntimeException('Radio button "' . $option . '" not found.');
+    }
+
+    private function labelTextOf(\DOMElement $input): string
+    {
+        $query = 'ancestor::label';
+        if ($input->getAttribute('id') !== '') {
+            $query .= ' | //label[@for=' . Crawler::xpathLiteral($input->getAttribute('id')) . ']';
+        }
+        $labels = (new \DOMXPath($input->ownerDocument))->query($query, $input);
+        $label = $labels === false ? null : $labels->item(0);
+        return $label === null ? '' : trim((string)preg_replace('/\s+/', ' ', $label->textContent));
     }
 
     public function setInputValue(string $selector, string|int $value): void
