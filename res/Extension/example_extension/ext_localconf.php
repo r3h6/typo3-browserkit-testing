@@ -96,3 +96,11 @@ ExtensionUtility::configurePlugin(
     [ExampleController::class => 'requestEcho'],
     ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
 );
+
+ExtensionUtility::configurePlugin(
+    'ExampleExtension',
+    'Mail',
+    [ExampleController::class => 'mail'],
+    [ExampleController::class => 'mail'],
+    ExtensionUtility::PLUGIN_TYPE_CONTENT_ELEMENT,
+);

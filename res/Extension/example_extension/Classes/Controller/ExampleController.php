@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
+use TYPO3\CMS\Core\Mail\MailMessage;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 
 class ExampleController extends ActionController implements LoggerAwareInterface
@@ -122,6 +123,20 @@ class ExampleController extends ActionController implements LoggerAwareInterface
             $html .= '<pre id="' . $id . '">' . htmlspecialchars((string)$value) . '</pre>';
         }
         return $this->htmlResponse($html);
+    }
+
+    public function mailAction(): ResponseInterface
+    {
+        $mail = new MailMessage();
+        $mail
+            ->from('sender@example.com')
+            ->to('recipient@example.com')
+            ->subject('Example mail')
+            ->text('Hello from the example extension')
+            ->html('<p>Hello from the example extension</p>');
+        $mail->getHeaders()->addTextHeader('X-Example', 'foo');
+        $mail->send();
+        return $this->htmlResponse('mail_sent');
     }
 
     public function httpStatusAction(): ResponseInterface
