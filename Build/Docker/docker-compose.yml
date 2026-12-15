@@ -10,6 +10,7 @@ services:
     environment:
       typo3DatabaseDriver: pdo_sqlite
       typo3DatabaseDump: ${typo3DatabaseDump:?err}
+      COMPOSER_NO_SECURITY_BLOCKING: ${COMPOSER_NO_SECURITY_BLOCKING:-}
     working_dir: ${ROOT_DIR:?err}
     entrypoint: composer
 

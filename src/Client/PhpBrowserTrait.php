@@ -198,8 +198,10 @@ trait PhpBrowserTrait
             WebTestCase::fail('Could not find form field "' . $selector . '": ' . $e->getMessage());
         }
         $node = $field->getNode(0);
-        $tag = $node instanceof \DOMElement ? strtolower($node->tagName) : '';
-        return match ($tag) {
+        if (!$node instanceof \DOMElement) {
+            WebTestCase::fail('Element "' . $selector . '" is not a form field.');
+        }
+        return match (strtolower($node->tagName)) {
             'input' => $this->grabInputValue($node, $field),
             'textarea' => $node->textContent,
             'select' => (new ChoiceFormField($node))->getValue() ?? '',

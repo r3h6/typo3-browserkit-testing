@@ -7,6 +7,7 @@ namespace R3H6\Typo3BrowserkitTesting\Tests\Functional;
 use PHPUnit\Framework\Attributes\Test;
 use R3H6\Typo3BrowserkitTesting\WebTestCase;
 use Symfony\Component\Mailer\Transport\NullTransport;
+use TYPO3\CMS\Core\Information\Typo3Version;
 
 class FileUploadTest extends WebTestCase
 {
@@ -46,6 +47,12 @@ class FileUploadTest extends WebTestCase
     #[Test]
     public function uploadFileIsHandled(): void
     {
+        if ((new Typo3Version())->getMajorVersion() < 13) {
+            // TYPO3 12 Extbase still maps uploaded files to $_FILES like arrays (name, size, tmp_name, ...),
+            // the mapping to UploadedFile objects in action arguments exists since TYPO3 13.0.
+            // RequestBodyTest covers the uploaded files arriving in the request on TYPO3 12.
+            self::markTestSkipped('Extbase maps uploaded files to UploadedFile objects since TYPO3 13.');
+        }
         $this->importCSVDataSet(__DIR__ . '/Fixtures/Database/webtestcase_upload.csv');
 
         $client = $this->createClient();
