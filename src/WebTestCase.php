@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace R3H6\Typo3BrowserkitTesting;
 
 use BlastCloud\Guzzler\Guzzler;
+use Composer\InstalledVersions;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Psr\Http\Message\ResponseInterface;
 use R3H6\WebTestCase\EventListener\MessageLoggerListener;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Mailer\Transport\NullTransport;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -40,7 +44,20 @@ abstract class WebTestCase extends FunctionalTestCase
 
     public static function setUpBeforeClass(): void
     {
-        self::$projectRoot = str_replace('/.Build', '', dirname(ORIGINAL_ROOT));
+        self::$projectRoot = self::detectProjectRoot();
+    }
+
+    private static function detectProjectRoot(): string
+    {
+        $installPath = InstalledVersions::getRootPackage()['install_path'];
+        $projectRoot = realpath($installPath);
+        if ($projectRoot === false) {
+            throw new \RuntimeException(
+                sprintf('Could not resolve the project root from the Composer root package install path "%s".', $installPath),
+                1765800000
+            );
+        }
+        return $projectRoot;
     }
 
     public function setUp(): void
@@ -158,8 +175,10 @@ abstract class WebTestCase extends FunctionalTestCase
             throw new \RuntimeException('Could not read SQL file: ' . $sqlFile);
         }
 
-        $params = $this->getConnectionPool()->getConnectionByName('Default')->getParams();
-        $command = $this->buildMysqlCommand($params);
+        $connection = $this->getConnectionPool()->getConnectionByName('Default');
+        $this->assertSqlImportSupported($connection->getDatabasePlatform());
+        $params = $connection->getParams();
+        $command = $this->buildMysqlCommand($this->findMysqlBinary(), $params);
         $env = $this->buildMysqlEnvironment($params);
 
         $process = new Process($command, null, $env, $sqlContent);
@@ -173,18 +192,47 @@ abstract class WebTestCase extends FunctionalTestCase
         }
     }
 
+    private function assertSqlImportSupported(AbstractPlatform $platform): void
+    {
+        if ($platform instanceof AbstractMySQLPlatform) {
+            return;
+        }
+
+        throw new \RuntimeException(
+            sprintf(
+                'SQL dumps can only be imported into MySQL/MariaDB, but connection "Default" uses %s. '
+                . 'Use CSV dumps (importCSVDataSet()) for other database platforms.',
+                $platform::class
+            ),
+            1765800001
+        );
+    }
+
+    private function findMysqlBinary(): string
+    {
+        $binary = (new ExecutableFinder())->find('mysql');
+        if ($binary === null) {
+            throw new \RuntimeException(
+                'Importing SQL dumps requires the "mysql" client binary, but it was not found in PATH. '
+                . 'Install the MySQL/MariaDB client or use CSV dumps instead.',
+                1765800002
+            );
+        }
+        return $binary;
+    }
+
     /**
      * @param array<string, mixed> $params
      * @return array<int, string>
      */
-    private function buildMysqlCommand(array $params): array
+    private function buildMysqlCommand(string $binary, array $params): array
     {
         $database = $params['dbname'] ?? $params['database'] ?? null;
         if ($database === null) {
             throw new \RuntimeException('No database name configured for connection "Default".');
         }
 
-        $command = ['mysql', '--default-character-set=utf8mb4'];
+        $command = [$binary, '--default-character-set=utf8mb4'];
 
         if (!empty($params['unix_socket'])) {
             $command[] = '--socket=' . $params['unix_socket'];
@@ -229,20 +277,30 @@ abstract class WebTestCase extends FunctionalTestCase
             $pattern = self::$projectRoot . '/' . ltrim($pattern, '/\\');
         }
 
-        $files = glob($pattern);
-        if ($files === false || count($files) === 0) {
-            return;
+        $files = array_values(array_filter(glob($pattern) ?: [], is_file(...)));
+        if ($files === []) {
+            throw new \RuntimeException(
+                sprintf('The database dump pattern "%s" (typo3DatabaseDump) matches no files.', $pattern),
+                1765800003
+            );
+        }
+        sort($files);
+
+        // Validate the whole set first, so an invalid set leaves the database untouched.
+        foreach ($files as $file) {
+            $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+            if (!in_array($extension, ['csv', 'sql'], true)) {
+                throw new \RuntimeException(
+                    sprintf('Unsupported database dump file "%s" (pattern "%s"): only .csv and .sql files can be imported.', $file, $pattern),
+                    1765800004
+                );
+            }
         }
 
-        sort($files);
         foreach ($files as $file) {
-            if (!is_file($file)) {
-                continue;
-            }
-            if (str_ends_with($file, '.csv')) {
+            if (strtolower(pathinfo($file, PATHINFO_EXTENSION)) === 'csv') {
                 $this->importCSVDataSet($file);
-            }
-            if (str_ends_with($file, '.sql')) {
+            } else {
                 $this->importSQLDataSet($file);
             }
         }
