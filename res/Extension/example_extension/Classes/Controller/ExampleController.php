@@ -15,19 +15,17 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Mail\MailMessage;
+use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 
 class ExampleController extends ActionController implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
-    private RequestFactory $requestFactory;
-
     public function __construct(
-        RequestFactory $requestFactory
-    ) {
-        $this->requestFactory = $requestFactory;
-    }
+        private readonly RequestFactory $requestFactory,
+        private readonly MailerInterface $mailer,
+    ) {}
 
     public function redirectAction (): ResponseInterface
     {
@@ -135,7 +133,7 @@ class ExampleController extends ActionController implements LoggerAwareInterface
             ->text('Hello from the example extension')
             ->html('<p>Hello from the example extension</p>');
         $mail->getHeaders()->addTextHeader('X-Example', 'foo');
-        $mail->send();
+        $this->mailer->send($mail);
         return $this->htmlResponse('mail_sent');
     }
 
