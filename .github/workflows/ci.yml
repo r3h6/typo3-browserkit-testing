@@ -10,21 +10,22 @@ jobs:
     strategy:
       matrix:
         env:
-          # - { PHP: '7.2', TYPO3_VERSION: ^10.4 }
-          # - { PHP: '7.3', TYPO3_VERSION: ^10.4 }
-          # - { PHP: '7.4', TYPO3_VERSION: ^10.4 }
-          - { PHP: '8.2', TYPO3_VERSION: ^11.5 }
-          - { PHP: '8.1', TYPO3_VERSION: ^11.5 }
-          - { PHP: '8.0', TYPO3_VERSION: ^11.5 }
-          - { PHP: '7.4', TYPO3_VERSION: ^11.5 }
-          - { PHP: '8.2', TYPO3_VERSION: ^12.4 }
-          - { PHP: '8.1', TYPO3_VERSION: ^12.4 }
+          #- { PHP: '8.5', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.csv' }
+          - { PHP: '8.4', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.csv' }
+          - { PHP: '8.3', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.csv' }
+          - { PHP: '8.2', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.csv' }
+          #- { PHP: '8.5', TYPO3_VERSION: ^12.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v12.csv' }
+          # All public TYPO3 12.4 releases are affected by security advisories (fixes are ELTS only),
+          # so Composer's security blocking has to be disabled to install them for testing.
+          - { PHP: '8.4', TYPO3_VERSION: ^12.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v12.csv', COMPOSER_NO_SECURITY_BLOCKING: '1' }
+          - { PHP: '8.3', TYPO3_VERSION: ^12.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v12.csv', COMPOSER_NO_SECURITY_BLOCKING: '1' }
+          - { PHP: '8.2', TYPO3_VERSION: ^12.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v12.csv', COMPOSER_NO_SECURITY_BLOCKING: '1' }
 
     env: ${{ matrix.env }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v5
 
       - name: Install
         run: ./Build/Scripts/runTests.sh composer require typo3/cms-core="${TYPO3_VERSION}"
@@ -38,5 +39,5 @@ jobs:
       - name: PHPStan
         run: ./Build/Scripts/runTests.sh composer ci:php:stan
 
-      - name: Functional tests
-        run: ./Build/Scripts/runTests.sh functional
+      - name: Application tests
+        run: ./Build/Scripts/runTests.sh application

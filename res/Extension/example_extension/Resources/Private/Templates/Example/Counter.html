@@ -1,0 +1,63 @@
+<div class="counter-result">
+    Submissions: {count}
+    Message: {message}
+    Options: [{options}]
+    Color: [{color}]
+    Topics: [{topics}]
+</div>
+
+<f:form action="counter" id="counter-form" pluginName="Counter">
+    <f:form.hidden name="count" value="{count + 1}" />
+    <label for="counter-message">Message</label>
+    <f:form.textfield name="message" id="counter-message" />
+    <button type="submit" name="send" value="1">Send</button>
+</f:form>
+
+<f:form action="counter" id="lookup-form" pluginName="Counter">
+    <f:form.hidden name="count" value="{count + 1}" />
+    <label for="lookup-message">E-Mail (optional)</label>
+    <f:form.textfield name="message" id="lookup-message" />
+    <label for="lookup-quote">Quote "it's"</label>
+    <textarea name='quote"field' id="lookup-quote"></textarea>
+    <button type="submit">Send!</button>
+</f:form>
+
+<f:form action="counter" id="checkable-form" pluginName="Counter">
+    <input type="checkbox" name="tx_exampleextension_counter[options][]" value="alpha" id="option-alpha" />
+    <label for="option-alpha">Option alpha</label>
+    <input type="checkbox" name="tx_exampleextension_counter[options][]" value="beta" id="option-beta" checked="checked" />
+    <label for="option-beta">Option beta</label>
+    <label><input type="checkbox" name="tx_exampleextension_counter[options][]" value="wrapped" /> Option wrapped</label>
+    <input type="radio" name="tx_exampleextension_counter[color]" value="red" id="color-red" />
+    <label for="color-red">Paint it red</label>
+    <input type="radio" name="tx_exampleextension_counter[color]" value="green" id="color-green" />
+    <input type="radio" name="tx_exampleextension_counter[color]" value="blue" id="color-blue" checked="checked" />
+    <button type="submit">Save</button>
+</f:form>
+
+<f:form action="counter" id="label-form" pluginName="Counter">
+    <label>Wrapped note <input type="text" name="tx_exampleextension_counter[message]" /></label>
+    <label for="label:color">Favourite color</label>
+    <select name="tx_exampleextension_counter[color]" id="label:color">
+        <option value="">None</option>
+        <option value="red">Red</option>
+        <option value="green">Green</option>
+    </select>
+    <button type="submit">Apply</button>
+</f:form>
+
+<f:form action="counter" id="topics-form" pluginName="Counter">
+    <label for="select-topics">Topics</label>
+    <select name="tx_exampleextension_counter[topics][]" id="select-topics" multiple="multiple">
+        <option value="news">News</option>
+        <option value="events" selected="selected">Events</option>
+        <option value="jobs"> Jobs </option>
+    </select>
+    <button type="submit">Filter</button>
+</f:form>
+
+<ul class="counter-items">
+    <li>Alpha</li>
+    <li>Beta</li>
+    <li>Gamma</li>
+</ul>
