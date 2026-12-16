@@ -10,10 +10,10 @@ jobs:
     strategy:
       matrix:
         env:
-          #- { PHP: '8.5', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.sql' }
-          - { PHP: '8.4', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.sql' }
-          - { PHP: '8.3', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.sql' }
-          - { PHP: '8.2', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.sql' }
+          #- { PHP: '8.5', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.csv' }
+          - { PHP: '8.4', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.csv' }
+          - { PHP: '8.3', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.csv' }
+          - { PHP: '8.2', TYPO3_VERSION: ^13.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v13.csv' }
           #- { PHP: '8.5', TYPO3_VERSION: ^12.4, typo3DatabaseDump: 'tests/Application/Fixtures/Database/Dump/v12.csv' }
           # All public TYPO3 12.4 releases are affected by security advisories (fixes are ELTS only),
           # so Composer's security blocking has to be disabled to install them for testing.
