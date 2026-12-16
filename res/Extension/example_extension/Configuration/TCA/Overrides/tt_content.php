@@ -3,29 +3,26 @@
 defined('TYPO3') or die();
 
 (static function (): void {
-    \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
-        'ExampleExtension',
+    // Every plugin configured in ext_localconf.php needs a CType registration, TYPO3 v14 fails to render it otherwise.
+    $plugins = [
+        'Show',
         'Redirect',
-        'Redirect plugin'
-    );
-    \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
-        'ExampleExtension',
         'Response',
-        'Response plugin'
-    );
-    \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
-        'ExampleExtension',
         'Propagate',
-        'Propagate plugin'
-    );
-    \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
-        'ExampleExtension',
         'Api',
-        'Api plugin'
-    );
-    \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
-        'ExampleExtension',
         'Upload',
-        'Upload plugin'
-    );
+        'HttpStatus',
+        'Counter',
+        'RedirectWithStatus',
+        'Header',
+        'RequestEcho',
+        'Mail',
+    ];
+    foreach ($plugins as $plugin) {
+        \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
+            'ExampleExtension',
+            $plugin,
+            $plugin . ' plugin'
+        );
+    }
 })();
