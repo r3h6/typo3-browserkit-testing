@@ -9,7 +9,7 @@ It leverages Symfony "Application Tests" for TYPO3.
 - Package: `r3h6/typo3-browserkit-testing`
 - Namespace: `R3H6\Typo3BrowserkitTesting\`
 - PHP: `>= 8.2`
-- TYPO3: `12.4`, `13.4`
+- TYPO3: `12.4`, `13.4`, `14.3`
 
 This project uses DDev as a local dockerized development environment.
 

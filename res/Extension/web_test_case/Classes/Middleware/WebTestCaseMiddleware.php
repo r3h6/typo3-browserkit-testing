@@ -66,6 +66,7 @@ class WebTestCaseMiddleware implements MiddlewareInterface, LoggerAwareInterface
 
         $response = $handler->handle($request);
 
+        // TYPO3 v12/v13 only: TSFE is gone since v14, where the core sets the cookie itself.
         if (!$response->hasHeader('Set-Cookie') && isset($GLOBALS['TSFE']->fe_user)) {
             $response = $GLOBALS['TSFE']->fe_user->appendCookieToResponse($response);
         }

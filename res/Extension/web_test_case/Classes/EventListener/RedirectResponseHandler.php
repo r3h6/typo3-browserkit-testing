@@ -9,7 +9,10 @@ use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Extbase\Event\Mvc\AfterRequestDispatchedEvent;
 
 /**
- * Mimics the header() calls of Extbase on the CLI.
+ * Mimics the header() calls of Extbase on the CLI (TYPO3 v12/v13).
+ *
+ * Since TYPO3 v14 Extbase hands headers and redirect status over to the
+ * "frontend.response.data" request attribute, which the core applies itself.
  *
  * @see \TYPO3\CMS\Extbase\Core\Bootstrap::handleFrontendRequest()
  */
@@ -26,6 +29,10 @@ class RedirectResponseHandler
                 $response = $response->withStatus(302);
             }
             throw new PropagateResponseException($response, 1686774861414);
+        }
+
+        if ($event->getRequest()->getAttribute('frontend.response.data') !== null) {
+            return;
         }
 
         // Extbase hands the Content-Type over to TSFE instead of sending it
